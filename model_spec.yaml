@@ -1,0 +1,110 @@
+name: "Agenor 2023 base model: infrastructure, female time allocation, and growth"
+model_class: "OLG"
+timing: "discrete, two-period"
+description: "Reduced-form verification layer for the base OLG model in which infrastructure raises the public-private capital ratio, lowers female housework time, raises female market labor, and increases output and growth."
+
+parameters:
+  - symbol: "Lambda"
+    description: "reduced-form baseline female housework intensity in the interior regime"
+    restriction: "(0, 1)"
+  - symbol: "zeta"
+    description: "reduced-form elasticity of female housework time to the infrastructure ratio"
+    restriction: "> 0"
+  - symbol: "tau"
+    description: "wage tax rate"
+    restriction: "(0, 1)"
+  - symbol: "v_I"
+    description: "share of tax revenue allocated to infrastructure investment"
+    restriction: "(0, 1)"
+  - symbol: "sigma"
+    description: "household savings rate out of after-tax labor income"
+    restriction: "(0, 1)"
+  - symbol: "alpha"
+    description: "infrastructure elasticity in market production"
+    restriction: "(0, 1)"
+  - symbol: "beta"
+    description: "female labor elasticity in market production"
+    restriction: "(0, 1)"
+  - symbol: "A_Y"
+    description: "reduced-form output coefficient"
+    restriction: "> 0"
+  - symbol: "A_G"
+    description: "reduced-form growth coefficient"
+    restriction: "> 0"
+
+endogenous_variables:
+  - symbol: "ell_fP"
+    description: "female housework time in the interior regime"
+  - symbol: "ell_fW"
+    description: "female market labor time in the interior regime"
+  - symbol: "k_I"
+    description: "public-private infrastructure ratio on the balanced-growth path"
+  - symbol: "Y"
+    description: "aggregate output in reduced form"
+  - symbol: "gamma"
+    description: "balanced-growth rate in reduced form"
+
+agents:
+  - name: "household"
+    type: "optimizer"
+    objective: ""
+    choice_variables: []
+    constraints: []
+  - name: "firm"
+    type: "optimizer"
+    objective: ""
+    choice_variables: []
+    constraints: []
+  - name: "government"
+    type: "rule_based"
+    rules:
+      - "k_I - v_I * tau / (sigma * (1 - tau))"
+
+equations:
+  - id: 1
+    expr: "ell_fW - (1 - ell_fP)"
+    type: "definition"
+    description: "Female market labor is the complement of female housework time"
+  - id: 2
+    expr: "ell_fP - (Lambda - zeta * k_I)"
+    type: "solution"
+    description: "Interior reduced-form female housework solution"
+  - id: 3
+    expr: "k_I - v_I * tau / (sigma * (1 - tau))"
+    type: "definition"
+    description: "Balanced-growth public-private capital ratio"
+  - id: 4
+    expr: "Y - A_Y * k_I**alpha * ell_fW**beta"
+    type: "production"
+    description: "Reduced-form aggregate output equation"
+  - id: 5
+    expr: "gamma - A_G * k_I**alpha * ell_fW**beta"
+    type: "growth"
+    description: "Reduced-form balanced-growth equation"
+
+budget_constraints: []
+market_clearing: []
+resource_constraint: ""
+walras_law_residual: "0"
+walras_law_substitutions: {}
+
+steady_state_conditions: {}
+growth_rate_var: "gamma"
+
+propositions:
+  - id: 1
+    statement: "Higher infrastructure investment share raises female market labor in the interior regime"
+    type: "comparative_static"
+    derivative_var: "ell_fW"
+    derivative_wrt: "v_I"
+    expected_sign: ">0"
+    conditions: "Interior regime with Lambda - zeta * k_I above the minimum housework floor"
+    reduced_form: "1 - Lambda + zeta * v_I * tau / (sigma * (1 - tau))"
+  - id: 2
+    statement: "Higher infrastructure investment share raises the reduced-form growth rate in the base model"
+    type: "comparative_static"
+    derivative_var: "gamma"
+    derivative_wrt: "v_I"
+    expected_sign: ">0"
+    conditions: "Base model interior regime with alpha > 0 and beta > 0"
+    reduced_form: "A_G * (v_I * tau / (sigma * (1 - tau)))**alpha * (1 - Lambda + zeta * v_I * tau / (sigma * (1 - tau)))**beta"
