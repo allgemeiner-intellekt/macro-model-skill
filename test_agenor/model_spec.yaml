@@ -1,0 +1,354 @@
+# Agénor and Agénor (2023) Base Model Specification
+# "Access to infrastructure and women's time allocation"
+#
+# This encodes the base model (Sections 一–七) for eval testing.
+# The base model: OLG with gender structure, collective household,
+# infrastructure affects female time allocation, balanced growth.
+
+name: "Agenor-2023-base"
+model_class: "OLG"
+timing: "discrete, two-period"
+description: >
+  Gender-structured OLG model where infrastructure investment reduces female
+  housework time, freeing women for market labor, raising household income,
+  savings, and long-run growth. Collective household with bargaining.
+
+# ============================================================
+# Parameters (exogenous)
+# ============================================================
+parameters:
+  # Preferences
+  - symbol: "eta_Q"
+    description: "weight on home good in utility"
+    restriction: "positive"
+  - symbol: "eta_Cf"
+    description: "female weight on current market consumption"
+    restriction: "(0, 1)"
+  - symbol: "eta_Cm"
+    description: "male weight on current market consumption"
+    restriction: "(0, 1)"
+  - symbol: "rho"
+    description: "time discount rate"
+    restriction: "positive"
+  - symbol: "kappa"
+    description: "female bargaining power"
+    restriction: "(0, 1)"
+
+  # Home production
+  - symbol: "zeta_Q"
+    description: "infrastructure substitution efficiency in home production"
+    restriction: "positive"
+  - symbol: "pi_Q"
+    description: "returns to scale in composite home input"
+    restriction: "(0, 1)"
+
+  # Market production
+  - symbol: "alpha"
+    description: "infrastructure elasticity in market production"
+    restriction: "positive"
+  - symbol: "beta"
+    description: "labor output elasticity (each gender)"
+    restriction: "(0, 1)"
+
+  # Discrimination
+  - symbol: "b"
+    description: "1/(1+phi), discrimination parameter; b=1 means no discrimination"
+    restriction: "(0, 1)"
+
+  # Government
+  - symbol: "tau"
+    description: "wage tax rate"
+    restriction: "(0, 1)"
+  - symbol: "v_I"
+    description: "share of tax revenue to infrastructure"
+    restriction: "(0, 1)"
+
+  # Population
+  - symbol: "N_bar"
+    description: "total population (fixed)"
+    restriction: "positive"
+
+  # Minimum housework
+  - symbol: "ell_m_fP"
+    description: "minimum female housework time"
+    restriction: "(0, 1)"
+
+# ============================================================
+# Endogenous variables (in balanced growth / steady state)
+# ============================================================
+endogenous_variables:
+  - symbol: "ell_fP"
+    description: "female home production time"
+  - symbol: "ell_fW"
+    description: "female market labor time"
+  - symbol: "Q"
+    description: "home good output"
+  - symbol: "m"
+    description: "market good input to home production"
+  - symbol: "c_ft"
+    description: "female period-1 consumption"
+  - symbol: "c_mt"
+    description: "male period-1 consumption"
+  - symbol: "c_ft1"
+    description: "female period-2 consumption"
+  - symbol: "c_mt1"
+    description: "male period-2 consumption"
+  - symbol: "s"
+    description: "household savings"
+  - symbol: "w_f"
+    description: "female wage"
+  - symbol: "w_m"
+    description: "male wage"
+  - symbol: "w"
+    description: "household total wage income"
+  - symbol: "Y"
+    description: "aggregate market output"
+  - symbol: "r"
+    description: "capital rental rate"
+  - symbol: "K_P"
+    description: "private capital stock"
+  - symbol: "K_I"
+    description: "public infrastructure capital"
+  - symbol: "k_I"
+    description: "infrastructure-to-private-capital ratio K_I/K_P"
+  - symbol: "sigma"
+    description: "household savings rate"
+  - symbol: "eta_C"
+    description: "weighted average current-consumption preference"
+  - symbol: "Lambda"
+    description: "baseline female housework propensity"
+  - symbol: "zeta"
+    description: "effective infrastructure substitution coefficient"
+  - symbol: "Gamma"
+    description: "1 + 1/b, discrimination composite"
+  - symbol: "gamma"
+    description: "balanced growth rate"
+  - symbol: "G_I"
+    description: "government infrastructure investment"
+  - symbol: "G_U"
+    description: "government non-productive spending"
+
+# ============================================================
+# Equations (all in == 0 form)
+# ============================================================
+equations:
+  # --- Time constraint ---
+  - id: 1
+    expr: "ell_fP + ell_fW - 1"
+    type: "time_constraint"
+    description: "Female time constraint"
+
+  # --- Preference aggregation ---
+  - id: 22
+    expr: "eta_C - kappa * eta_Cf - (1 - kappa) * eta_Cm"
+    type: "definition"
+    description: "Weighted average current-consumption preference"
+
+  # --- Savings rate ---
+  - id: 23
+    expr: "sigma - (1 - (1 + eta_Q/eta_C) / (1 + eta_Q/eta_C + (1 - eta_C)/((1 + rho)*eta_C)))"
+    type: "definition"
+    description: "Household savings rate"
+
+  # --- Discrimination composite ---
+  - id: "Gamma_def"
+    expr: "Gamma - 1 - 1/b"
+    type: "definition"
+    description: "Gamma = 1 + 1/b"
+
+  # --- Lambda: baseline housework propensity ---
+  - id: 20
+    expr: "Lambda - pi_Q * (1 - sigma) * Gamma / (1 + eta_C/eta_Q + pi_Q * (1 - sigma) * Gamma)"
+    type: "definition"
+    description: "Baseline female housework propensity"
+
+  # --- zeta: effective infrastructure substitution ---
+  - id: 21
+    expr: "zeta - zeta_Q * (1 + eta_C/eta_Q) / (1 + eta_C/eta_Q + pi_Q * (1 - sigma) * Gamma)"
+    type: "definition"
+    description: "Effective infrastructure substitution coefficient"
+
+  # --- Female housework time (interior solution) ---
+  - id: 18
+    expr: "ell_fP - (Lambda - zeta * k_I)"
+    type: "solution"
+    description: "Female housework time (interior, assuming ell_fP > ell_m_fP)"
+
+  # --- Home production ---
+  - id: 8
+    expr: "Q - (ell_fP + zeta_Q * k_I)**pi_Q * m"
+    type: "production"
+    description: "Home good production function"
+
+  # --- Household wage income ---
+  - id: 5
+    expr: "w - ell_fW * w_f - w_m"
+    type: "definition"
+    description: "Household total wage income"
+
+  # NOTE: Equation 11 (w_m = ell_fW * w_f / b) is algebraically redundant —
+  # it follows from w_f_def and w_m_def in symmetric equilibrium. Omitted.
+
+  # --- Market production (symmetric equilibrium, 0.5^{2beta} absorbed) ---
+  - id: 12
+    expr: "Y - Rational(1,4) * k_I**alpha * ell_fW**beta * K_P"
+    type: "production"
+    description: "Aggregate market production (symmetric eq, with 0.5^{2beta} for beta=1/2 approx)"
+
+  # --- Factor prices from firm FOC ---
+  - id: "w_f_def"
+    expr: "w_f - b * beta * Y / (ell_fW * N_bar / 2)"
+    type: "factor_price"
+    description: "Female wage from firm FOC with discrimination"
+
+  - id: "w_m_def"
+    expr: "w_m - beta * Y / (N_bar / 2)"
+    type: "factor_price"
+    description: "Male wage from firm FOC"
+
+  - id: "r_def"
+    expr: "r - (1 - 2*beta) * Y / K_P"
+    type: "factor_price"
+    description: "Capital rental rate from firm FOC"
+
+  # --- Savings ---
+  - id: "savings"
+    expr: "s - sigma * (1 - tau) * w"
+    type: "behavioral"
+    description: "Household savings = sigma * after-tax income"
+
+  # --- Market input to home production ---
+  - id: "m_def"
+    expr: "m - (1 - sigma) * (1 - tau) * w / (1 + eta_C/eta_Q)"
+    type: "behavioral"
+    description: "Optimal market input to home production"
+
+  # --- Consumption allocations ---
+  - id: "c_ft_def"
+    expr: "c_ft - kappa * eta_Cf * (1 - sigma) * (1 - tau) * w / (eta_C + eta_Q)"
+    type: "behavioral"
+    description: "Female period-1 consumption (derived from FOCs)"
+
+  - id: "c_mt_def"
+    expr: "c_mt - (1 - kappa) * eta_Cm * (1 - sigma) * (1 - tau) * w / (eta_C + eta_Q)"
+    type: "behavioral"
+    description: "Male period-1 consumption"
+
+  - id: "c_ft1_def"
+    expr: "c_ft1 - kappa * (1 - eta_Cf) * (1 + r) * s / (1 - eta_C)"
+    type: "behavioral"
+    description: "Female period-2 consumption"
+
+  - id: "c_mt1_def"
+    expr: "c_mt1 - (1 - kappa) * (1 - eta_Cm) * (1 + r) * s / (1 - eta_C)"
+    type: "behavioral"
+    description: "Male period-2 consumption"
+
+  # --- Government ---
+  - id: 13
+    expr: "G_I + G_U - tau * (w_f * ell_fW * N_bar/2 + w_m * N_bar/2)"
+    type: "government_budget"
+    description: "Government budget constraint"
+
+  - id: 14
+    expr: "G_I - v_I * tau * (w_f * ell_fW * N_bar/2 + w_m * N_bar/2)"
+    type: "government_rule"
+    description: "Infrastructure investment allocation"
+
+  # --- Capital accumulation ---
+  - id: 17
+    expr: "K_P - N_bar/2 * s"
+    type: "market_clearing"
+    description: "Private capital = aggregate household savings (next period)"
+
+  - id: 16
+    expr: "K_I - G_I"
+    type: "accumulation"
+    description: "Public capital = government infrastructure investment (next period)"
+
+  # --- Infrastructure ratio ---
+  - id: 24
+    expr: "k_I - v_I * tau / (sigma * (1 - tau))"
+    type: "definition"
+    description: "Balanced-growth infrastructure-to-private-capital ratio"
+
+  # --- Growth rate ---
+  - id: 26
+    expr: "1 + gamma - Rational(1,4) * (v_I*tau/(sigma*(1-tau)))**alpha * ell_fW**beta * sigma * beta * (1-tau) * (1+b) * 2"
+    type: "growth"
+    description: "Balanced growth rate equation"
+
+# ============================================================
+# Aggregation / Walras' law
+# ============================================================
+# In this OLG model, Walras' law says:
+# Household budget: c_ft + c_mt + m + s = (1-tau)*w
+# Government budget: G_I + G_U = tau*(w_f*ell_fW*N/2 + w_m*N/2)
+# Firm zero-profit: Y = w_f*ell_fW*N/2 + w_m*N/2 + r*K_P
+# Summing and using K_P = (N/2)*s implies goods market clearing.
+#
+# The explicit residual checks: (household expenditure) + (government expenditure)
+# - Y - r*K_P == 0, i.e. total demand = total supply minus investment return.
+# We use the simpler check: (1-tau)*w = c_ft + c_mt + m + s, which is the
+# household budget identity that must hold given the FOC-derived allocations.
+walras_law_residual: "c_ft + c_mt + m + s - (1 - tau) * w"
+walras_law_substitutions:
+  # Substitute the FOC-derived expressions and the definition of eta_C
+  c_ft: "kappa * eta_Cf * (1 - sigma) * (1 - tau) * w / (kappa*eta_Cf + (1-kappa)*eta_Cm + eta_Q)"
+  c_mt: "(1 - kappa) * eta_Cm * (1 - sigma) * (1 - tau) * w / (kappa*eta_Cf + (1-kappa)*eta_Cm + eta_Q)"
+  m: "eta_Q * (1 - sigma) * (1 - tau) * w / (kappa*eta_Cf + (1-kappa)*eta_Cm + eta_Q)"
+  s: "sigma * (1 - tau) * w"
+budget_constraints: []
+market_clearing: [17]
+
+# ============================================================
+# Steady state / Balanced growth
+# ============================================================
+steady_state_conditions:
+  # In balanced growth, k_I is constant and all level variables grow at rate gamma
+  # The key steady-state relationships are already encoded in equations 24 and 26
+  # which are the balanced-growth-path characterizations
+
+# ============================================================
+# Propositions
+# ============================================================
+propositions:
+  - id: 1
+    statement: "An increase in infrastructure investment share v_I raises female market labor time"
+    type: "comparative_static"
+    derivative_var: "ell_fW"
+    derivative_wrt: "v_I"
+    expected_sign: ">0"
+    conditions: "Interior solution: ell_fP > ell_m_fP"
+    # Reduced form: ell_fW = 1 - Lambda + zeta * k_I
+    # where k_I = v_I*tau/(sigma*(1-tau)), and Lambda, zeta, sigma are functions of
+    # (eta_C, eta_Q, pi_Q, zeta_Q, b, rho, kappa, eta_Cf, eta_Cm) — none depend on v_I.
+    # So d(ell_fW)/d(v_I) = zeta * tau / (sigma*(1-tau)) > 0.
+    reduced_form: "1 - pi_Q * (1 - (1 - (1 + eta_Q/(kappa*eta_Cf + (1-kappa)*eta_Cm)) / (1 + eta_Q/(kappa*eta_Cf + (1-kappa)*eta_Cm) + (1 - (kappa*eta_Cf + (1-kappa)*eta_Cm))/((1 + rho)*(kappa*eta_Cf + (1-kappa)*eta_Cm))))) * (1 + 1/b) / (1 + (kappa*eta_Cf + (1-kappa)*eta_Cm)/eta_Q + pi_Q * (1 - (1 - (1 + eta_Q/(kappa*eta_Cf + (1-kappa)*eta_Cm)) / (1 + eta_Q/(kappa*eta_Cf + (1-kappa)*eta_Cm) + (1 - (kappa*eta_Cf + (1-kappa)*eta_Cm))/((1 + rho)*(kappa*eta_Cf + (1-kappa)*eta_Cm))))) * (1 + 1/b)) + zeta_Q * (1 + (kappa*eta_Cf + (1-kappa)*eta_Cm)/eta_Q) / (1 + (kappa*eta_Cf + (1-kappa)*eta_Cm)/eta_Q + pi_Q * (1 - (1 - (1 + eta_Q/(kappa*eta_Cf + (1-kappa)*eta_Cm)) / (1 + eta_Q/(kappa*eta_Cf + (1-kappa)*eta_Cm) + (1 - (kappa*eta_Cf + (1-kappa)*eta_Cm))/((1 + rho)*(kappa*eta_Cf + (1-kappa)*eta_Cm))))) * (1 + 1/b)) * v_I * tau / ((1 - (1 + eta_Q/(kappa*eta_Cf + (1-kappa)*eta_Cm)) / (1 + eta_Q/(kappa*eta_Cf + (1-kappa)*eta_Cm) + (1 - (kappa*eta_Cf + (1-kappa)*eta_Cm))/((1 + rho)*(kappa*eta_Cf + (1-kappa)*eta_Cm)))) * (1 - tau))"
+
+  - id: 2
+    statement: "An increase in infrastructure investment share v_I raises the balanced growth rate"
+    type: "comparative_static"
+    derivative_var: "gamma"
+    derivative_wrt: "v_I"
+    expected_sign: ">0"
+    conditions: "Interior solution: ell_fP > ell_m_fP"
+    defining_equation: 26
+
+  - id: 3
+    statement: "A reduction in discrimination (higher b) raises female market labor time"
+    type: "comparative_static"
+    derivative_var: "ell_fW"
+    derivative_wrt: "b"
+    expected_sign: ">0"
+    conditions: "Interior solution"
+    # Use the same full reduced form as prop 1 but now differentiate w.r.t. b.
+    # ell_fW = 1 - Lambda + zeta * k_I with all intermediates substituted out.
+    # Let eta_C_val = kappa*eta_Cf + (1-kappa)*eta_Cm. Let D = 1+eta_C_val/eta_Q.
+    # sigma_val depends on eta_C_val, eta_Q, rho (not on b).
+    # Lambda = pi_Q*(1-sigma_val)*(1+1/b) / (D + pi_Q*(1-sigma_val)*(1+1/b))
+    # zeta = zeta_Q * D / (D + pi_Q*(1-sigma_val)*(1+1/b))
+    # k_I = v_I*tau/(sigma_val*(1-tau))
+    # ell_fW = 1 - Lambda + zeta*k_I
+    # d(ell_fW)/d(b): Lambda decreases with b (since Gamma=1+1/b decreases), so ell_fW increases.
+    reduced_form: "1 - pi_Q * (1 - (1 - (1 + eta_Q/(kappa*eta_Cf + (1-kappa)*eta_Cm)) / (1 + eta_Q/(kappa*eta_Cf + (1-kappa)*eta_Cm) + (1 - (kappa*eta_Cf + (1-kappa)*eta_Cm))/((1 + rho)*(kappa*eta_Cf + (1-kappa)*eta_Cm))))) * (1 + 1/b) / (1 + (kappa*eta_Cf + (1-kappa)*eta_Cm)/eta_Q + pi_Q * (1 - (1 - (1 + eta_Q/(kappa*eta_Cf + (1-kappa)*eta_Cm)) / (1 + eta_Q/(kappa*eta_Cf + (1-kappa)*eta_Cm) + (1 - (kappa*eta_Cf + (1-kappa)*eta_Cm))/((1 + rho)*(kappa*eta_Cf + (1-kappa)*eta_Cm))))) * (1 + 1/b)) + zeta_Q * (1 + (kappa*eta_Cf + (1-kappa)*eta_Cm)/eta_Q) / (1 + (kappa*eta_Cf + (1-kappa)*eta_Cm)/eta_Q + pi_Q * (1 - (1 - (1 + eta_Q/(kappa*eta_Cf + (1-kappa)*eta_Cm)) / (1 + eta_Q/(kappa*eta_Cf + (1-kappa)*eta_Cm) + (1 - (kappa*eta_Cf + (1-kappa)*eta_Cm))/((1 + rho)*(kappa*eta_Cf + (1-kappa)*eta_Cm))))) * (1 + 1/b)) * v_I * tau / ((1 - (1 + eta_Q/(kappa*eta_Cf + (1-kappa)*eta_Cm)) / (1 + eta_Q/(kappa*eta_Cf + (1-kappa)*eta_Cm) + (1 - (kappa*eta_Cf + (1-kappa)*eta_Cm))/((1 + rho)*(kappa*eta_Cf + (1-kappa)*eta_Cm)))) * (1 - tau))"
